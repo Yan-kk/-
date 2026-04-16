@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #1a1a1a;
+        }
+        spline-viewer {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.9.48/build/spline-viewer.js"></script>
+</head>
+<body>
+    <spline-viewer id="spline-scene" url="https://prod.spline.design/Slk6b8kz3LRlKiyk/scene.splinecode" 
+        loading-library="none" 
+        hint="performance" 
+        loading="eager"
+        events-target="global"
+        device-pixel-ratio="0.5"
+        power-preference="high-performance"
+        antialiasing="none">
+    </spline-viewer>
+
+    <script>
+        // Synchronize mouse position from parent window for the "look at" effect
+        window.addEventListener('message', (e) => {
+            if (e.data.type === 'mousemove') {
+                const { x, y } = e.data;
+                // Dispatch a synthetic mouse event so Spline thinks the mouse is moving inside the iframe
+                const event = new MouseEvent('mousemove', {
+                    clientX: x,
+                    clientY: y,
+                    bubbles: true
+                });
+                document.dispatchEvent(event);
+            }
+        }, false);
+    </script>
+</body>
+</html>

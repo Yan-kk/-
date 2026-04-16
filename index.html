@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YK - 设计作品集</title>
+<link rel="preload" href="background-3d.html" as="document">
+<link rel="preload" href="首页.png" as="image">
+<link href="https://static.mastergo.com/static/ai/resource/html/googleapis/css2" rel="stylesheet">
+<script src="https://static.mastergo.com/static/ai/resource/html/tailwind/tailwind.js"></script>
+<script>tailwind.config={theme:{extend:{colors:{primary:'#FFD700',secondary:'#333333'},borderRadius:{'none':'0px','sm':'2px',DEFAULT:'4px','md':'8px','lg':'12px','xl':'16px','2xl':'20px','3xl':'24px','full':'9999px','button':'4px'}}}}</script>
+<style>
+:root {
+    --scroll-y: 0;
+    --mouse-x: 0;
+    --mouse-y: 0;
+}
+
+body {
+min-height: 1024px;
+background-color: #1a1a1a;
+color: white;
+font-family: 'Inter', system-ui, sans-serif;
+}
+.hero-section {
+height: 100vh;
+background: #1a1a1a;
+overflow: hidden;
+transform: translateZ(0); /* Force new compositing layer */
+}
+
+.parallax-bg {
+    position: absolute;
+    top: -10%;
+    left: 0;
+    width: 100%;
+    height: 120%;
+    z-index: 0;
+    pointer-events: auto;
+    background: #1a1a1a url('首页.png') center/cover no-repeat;
+    transform: translate3d(0, calc(var(--scroll-y) * 0.3px), 0);
+    backface-visibility: hidden;
+    /* Force GPU to cache this layer to avoid re-reading from disk during movement */
+    contain: layout paint;
+    image-rendering: -webkit-optimize-contrast;
+}
+
+.parallax-bg iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    pointer-events: none;
+}
+
+.hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(26, 26, 26, 0.4), rgba(26, 26, 26, 0.7));
+    z-index: 1;
+    pointer-events: none;
+    transform: translateZ(0);
+}
+
+.hero-subtitle {
+    transform: translate3d(0, calc(var(--scroll-y) * -0.3px), 0);
+    opacity: calc(1 - var(--scroll-y) / 500);
+}
+
+/* Text Reveal Animation Styles */
+.reveal-text-char {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.reveal-text-char.revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.portfolio-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+gap: 2rem;
+}
+.portfolio-item {
+background: #2a2a2a;
+border-radius: 8px;
+overflow: hidden;
+transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.portfolio-item:hover {
+transform: translateY(-4px);
+box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+}
+.work-card {
+background: #2a2a2a;
+border-radius: 8px;
+overflow: hidden;
+transition: all 0.3s ease;
+}
+.work-card:hover {
+transform: translateY(-2px);
+box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+}
+.tag {
+background: #333333;
+border-radius: 20px;
+padding: 4px 12px;
+font-size: 0.75rem;
+}
+
+/* 3D Title & Magnifier Styles */
+.hero-content-wrapper {
+    perspective: 1000px;
+    position: relative;
+    z-index: 10;
+}
+
+.tilt-container {
+    transform-style: preserve-3d;
+    position: relative;
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+.hero-title-base {
+    color: rgba(255, 255, 255, 0.15);
+    font-family: 'Inter', sans-serif;
+    letter-spacing: 0.2em;
+    /* Static shadow for maximum performance */
+    text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
+    transform: translate3d(0, calc(var(--scroll-y) * -0.2px), 0);
+    will-change: transform;
+    backface-visibility: hidden;
+    contain: layout paint;
+    opacity: calc(1 - var(--scroll-y) / 500);
+}
+
+.hero-description {
+    transform: translate3d(0, calc(var(--scroll-y) * -0.1px), 0);
+    opacity: calc(1 - var(--scroll-y) / 500);
+}
+
+#cta-button {
+    transform: translate3d(0, calc(var(--scroll-y) * -0.05px), 0);
+    opacity: calc(1 - var(--scroll-y) / 500);
+}
+
+.magnifier-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 200px; /* Exact size of the circle */
+    height: 200px;
+    pointer-events: none;
+    z-index: 40;
+    overflow: hidden; /* This acts as our magnifier window */
+    border-radius: 50%;
+    background: rgb(20, 20, 20);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+    transform: translate3d(calc(var(--mouse-x) * 1px), calc(var(--mouse-y) * 1px), 0) translate(-50%, -50%);
+    contain: strict;
+    backface-visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.magnifier-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw; /* Content must be full screen width */
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    will-change: transform;
+    transform: translate3d(calc(var(--mouse-x) * -1px), calc(var(--mouse-y) * -1px + var(--scroll-y) * -0.2px), 0);
+    backface-visibility: hidden;
+}
+
+.hero-title-magnified {
+    color: #FFD700;
+    font-size: 5rem;
+    font-weight: 800;
+    /* Static glow shadow */
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+    contain: layout paint;
+}
+
+@media (min-width: 768px) {
+    .hero-title-magnified {
+        font-size: 7rem;
+    }
+}
+
+.cursor-follower {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 200px;
+    height: 200px;
+    border: 1px solid rgba(255, 215, 0, 0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 70;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    /* backdrop-filter is expensive on mobile/older GPUs, using a semi-transparent background instead */
+    background: rgba(255, 215, 0, 0.03);
+    will-change: transform;
+    transform: translate3d(calc(var(--mouse-x) * 1px), calc(var(--mouse-y) * 1px), 0) translate(-50%, -50%);
+}
+
+.btn-primary {
+background: #FFD700;
+color: #1a1a1a;
+border-radius: 4px;
+padding: 8px 16px;
+font-weight: 500;
+transition: background 0.3s ease;
+}
+.btn-primary:hover {
+background: #e6c200;
+}
+
+@keyframes fade-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out forwards;
+    opacity: 0; /* Start invisible */
+}
+.animation-delay-200 { animation-delay: 0.2s; }
+.animation-delay-400 { animation-delay: 0.4s; }
+.animation-delay-600 { animation-delay: 0.6s; }
+</style>
+</head>
+<body class="bg-gray-900 text-white">
+<!-- Navigation -->
+<nav class="fixed top-0 w-full bg-black bg-opacity-80 backdrop-blur-md z-50">
+<div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+<div class="flex items-center space-x-2">
+<span class="text-xl font-bold text-yellow-400">YK</span>
+<span class="text-sm text-gray-400 ml-4">EST. 2025 DESIGN PORTFOLIO</span>
+</div>
+<div class="hidden md:flex space-x-8">
+<a href="#home" class="hover:text-yellow-400 transition-colors">首页</a>
+<a href="#portfolio" class="hover:text-yellow-400 transition-colors">作品集</a>
+<a href="#about" class="hover:text-yellow-400 transition-colors">关于</a>
+<a href="#workflow" class="hover:text-yellow-400 transition-colors">工作流</a>
+</div>
+</div>
+</nav>
+<!-- Hero Section -->
+ <section id="home" class="hero-section flex items-center justify-center relative overflow-hidden">
+      <!-- Parallax Background Layer with Isolated 3D Env (via iframe) -->
+      <div id="parallax-bg" class="parallax-bg">
+          <iframe src="background-3d.html" loading="eager" title="3D Background"></iframe>
+      </div>
+      
+      <!-- Overlay for better text readability -->
+      <div class="hero-overlay"></div>
+
+      <!-- Magnifier Reveal Layer -->
+      <div id="magnifier-overlay" class="magnifier-overlay">
+          <div class="magnifier-content max-w-4xl px-6">
+              <h1 id="title-cn-magnified" class="hero-title-magnified tracking-widest">设计作品集</h1>
+          </div>
+      </div>
+      
+      <!-- Cursor Ring -->
+      <div id="cursor-follower" class="cursor-follower"></div>
+  
+      <div class="hero-content-wrapper text-center max-w-4xl px-6 z-10">
+          <div id="tilt-container" class="tilt-container">
+               <div class="mb-4">
+                   <h2 id="subtitle-reveal" class="text-yellow-400 text-lg uppercase tracking-wider hero-subtitle">SELECTED WORKS</h2>
+               </div>
+               <h1 id="title-en-base" class="hero-title-base text-6xl md:text-8xl font-black mb-6 leading-tight">
+                   PORTFOLIO
+               </h1>
+               <p id="description-reveal" class="hero-description text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
+                   探索前沿设计思维与用户体验创新，设计有价值的产品
+               </p>
+           </div>
+          <button id="cta-button" onclick="scrollToSection('#portfolio')" class="btn-primary !rounded-button whitespace-nowrap px-8 py-3 text-base relative z-20 opacity-0 transform translate-y-5 transition-all duration-700 delay-1000">
+              查看作品
+          </button>
+      </div>
+ </section>
+<!-- Portfolio Section -->
+<section id="portfolio" class="py-20 px-16">
+<div class="max-w-6xl mx-auto">
+<div class="text-center mb-16">
+<h2 class="text-4xl font-bold mb-4">精选作品</h2>
+<p class="text-gray-400 text-lg">我的设计历程与创新成果</p>
+</div>
+        <div class="relative">
+            <div id="portfolio-carousel" class="overflow-hidden">
+                <div class="portfolio-page flex transition-transform duration-500 ease-in-out" style="transform: translateX(0%);">
+                    <div class="w-full flex-shrink-0 portfolio-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <!-- Work 1 -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="./图片文件/作品1/Frame 18.png" alt="可拆卸模块化手机" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">可拆卸模块化手机</h3>
+                                    <span class="tag bg-gray-700">产品设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">手机硬件应用端的集成化创新</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 2 -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="./图片文件/作品二/1.png" alt="NEO 工业咖啡品牌" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">健康定量调味瓶</h3>
+                                    <span class="tag bg-gray-700">产品设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">针对饮食摄入有需求群体的调味方案</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 3 -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="./图片文件/作品三/1.png" alt="加密货币交易终端" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">概念四轮足户外载具</h3>
+                                    <span class="tag bg-gray-700">概念设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">户外出行新场景</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 4 -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="./图片文件/作品四/封面.png" alt="星云保" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">”星云保“保险应用界面设计</h3>
+                                    <span class="tag bg-gray-700">UI/UX 体验</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">创新购保与保险信息管理</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 5 -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="./图片文件/作品五/1 (1).png" alt="电商平台界面设计" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">霄尔智能儿童玩具设计</h3>
+                                    <span class="tag bg-gray-700">产品设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">智能风格化儿童玩具</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 6 -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="./图片文件/动画专栏/7777.png" alt="敬请期待" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">三维动画</h3>
+                                    <span class="tag bg-gray-700">动画</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">个人项目</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Duplicate for second page -->
+                    <div class="w-full flex-shrink-0 portfolio-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <!-- Work 7 (Coming Soon) -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="敬请期待" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">敬请期待</h3>
+                                    <span class="tag bg-gray-700">产品设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">手机硬件应用端的集成化创新</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 8 (Coming Soon) -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="敬请期待" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">敬请期待</h3>
+                                    <span class="tag bg-gray-700">产品设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">针对饮食摄入有需求群体的调味方案</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 9 (Coming Soon) -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="敬请期待" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">敬请期待</h3>
+                                    <span class="tag bg-gray-700">概念设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">户外出行新场景</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 10 (Coming Soon) -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="敬请期待" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">敬请期待</h3>
+                                    <span class="tag bg-gray-700">UI/UX 体验</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">创新购保与保险信息管理</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 11 (Coming Soon) -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="敬请期待" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">敬请期待</h3>
+                                    <span class="tag bg-gray-700">产品设计</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">智能风格化儿童玩具</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                        <!-- Work 12 (Duplicated from Work 6) -->
+                        <div class="portfolio-item work-card relative aspect-square">
+                            <img src="https://ai-public.mastergo.com/ai/img_res/1774018207641g9R3vT8xW1aS0zB6cE.jpg" alt="企业品牌视觉识别" class="w-full h-full object-cover">
+                            <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black via-black/70 to-transparent">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h3 class="text-xl font-semibold">3D短片</h3>
+                                    <span class="tag bg-gray-700">动画</span>
+                                </div>
+                                <p class="text-gray-400 mb-4">个人项目</p>
+                                <button class="btn-primary !rounded-button whitespace-nowrap">查看详情</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Navigation Arrows -->
+            <button id="prev-btn" class="absolute left-0 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 p-3 rounded-full text-white hover:bg-opacity-75 transition-opacity duration-300 focus:outline-none">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button id="next-btn" class="absolute right-0 top-1/2 -translate-y-1/2 bg-black bg-opacity-50 p-3 rounded-full text-white hover:bg-opacity-75 transition-opacity duration-300 focus:outline-none">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+</div>
+</section>
+<!-- About Section -->
+<section id="about" class="py-20 px-6 bg-gray-800">
+<div class="max-w-6xl mx-auto">
+<div class="grid md:grid-cols-2 gap-12 items-center">
+<div>
+<h2 class="text-4xl font-bold mb-6">关于我</h2>
+<p class="text-gray-300 mb-6 leading-relaxed">
+我是一名产品设计专业学生，正在不断学习和探索新时代产品设计师身份定位。
+致力于通过创新的设计思维解决复杂的产品问题，创造有价值的产品。
+</p>
+<p class="text-gray-300 mb-6 leading-relaxed">
+我擅长从用户研究到产品落地的全流程设计管理。
+拥有良好的沟通和团队协作能力，能够与跨学科团队紧密合作。
+</p>
+<p class="text-gray-300 mb-6 leading-relaxed">
+我热衷于探索新技术和设计方法，不断挑战自我，追求卓越的设计成果。
+</p>
+</div>
+<div>
+<img src="https://ai-public.mastergo.com/ai/img_res/1774018207641g9R3vT8xW1aS0zB6cE.jpg" alt="个人照片" class="w-full h-auto rounded-lg shadow-lg">
+</div>
+</div>
+</div>
+</p>
+<div class="flex space-x-4">
+<span class="tag">UI/UX 设计</span>
+<span class="tag">产品设计</span>
+<span class="tag">品牌设计</span>
+<span class="tag">三维艺术</span>
+</div>
+</div>
+
+</div>
+</div>
+</section>
+<!-- Workflow Section -->
+<section id="workflow" class="py-20 px-6">
+<div class="max-w-6xl mx-auto">
+<div class="text-center mb-16">
+<h2 class="text-4xl font-bold mb-4">分享</h2>
+<p class="text-gray-400 text-lg">从概念到实现的完整设计过程</p>
+</div>
+<div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+    <div class="space-y-4">
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h3 class="text-xl font-semibold mb-3">产品设计流程</h3>
+            <p class="text-gray-400 text-sm mb-4">深入理解用户需求与市场趋势，制定设计策略</p>
+        </div>
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h3 class="text-xl font-semibold mb-3">原型设计（3D打印）</h3>
+            <p class="text-gray-400 text-sm mb-4">构建低保真到高保真的交互原型，验证设计方案</p>
+        </div>
+    </div>
+    <div class="space-y-4">
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h3 class="text-xl font-semibold mb-3">调研方法总结</h3>
+            <p class="text-gray-400 text-sm mb-4">实用的调研工具和模型</p>
+        </div>
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h3 class="text-xl font-semibold mb-3">动画制作流程</h3>
+            <p class="text-gray-400 text-sm mb-4">模型-绑定与渲染</p>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="bg-black py-12 px-6">
+<div class="max-w-6xl mx-auto">
+<div class="grid md:grid-cols-4 gap-8">
+<div>
+<h4 class="text-lg font-semibold mb-4">YK Design</h4>
+<p class="text-gray-400 text-sm">致力于创造卓越的用户体验与视觉设计</p>
+</div>
+<div>
+<h4 class="text-lg font-semibold mb-4">服务</h4>
+<ul class="space-y-2 text-gray-400 text-sm">
+<li>UI/UX 设计</li>
+<li>品牌设计</li>
+<li>产品设计</li>
+<li>设计咨询</li>
+</ul>
+</div>
+<div>
+<h4 class="text-lg font-semibold mb-4">联系方式</h4>
+<ul class="space-y-2 text-gray-400 text-sm">
+<li>邮箱: hello@ykdesign.com</li>
+<li>电话: +86 138 0000 0000</li>
+<li>微信: YK_Designer</li>
+</ul>
+</div>
+<div>
+<h4 class="text-lg font-semibold mb-4">社交媒体</h4>
+<div class="flex space-x-4">
+<a href="#" class="text-gray-400 hover:text-yellow-400 transition-colors">
+<i class="fab fa-dribbble text-xl"></i>
+</a>
+<a href="#" class="text-gray-400 hover:text-yellow-400 transition-colors">
+<i class="fab fa-behance text-xl"></i>
+</a>
+<a href="#" class="text-gray-400 hover:text-yellow-400 transition-colors">
+<i class="fab fa-instagram text-xl"></i>
+</a>
+<a href="#" class="text-gray-400 hover:text-yellow-400 transition-colors">
+<i class="fab fa-linkedin text-xl"></i>
+</a>
+</div>
+</div>
+</div>
+<div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-500 text-sm">
+© 2024 YK Design. All rights reserved.
+</div>
+</div>
+</footer>
+<link rel="stylesheet" href="https://static.mastergo.com/static/ai/resource/html/font-awesome/css/all.min.css">
+<script>
+    function scrollToSection(sectionId) {
+        const target = document.querySelector(sectionId);
+        if (target) {
+            target.scrollIntoView({
+                behavior: 'smooth'
+            });
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+
+    // Attach click handlers to "查看详情" buttons
+    document.querySelectorAll('.portfolio-item .btn-primary').forEach((button) => {
+        button.addEventListener('click', () => {
+            const item = button.closest('.portfolio-item');
+            const title = item.querySelector('h3').innerText;
+            const category = item.querySelector('.tag').innerText;
+            const imageUrl = item.querySelector('img').src;
+            const content = (title === '健康定量调味瓶') ? `<p><strong>时间:</strong> 2025.4 | <strong>项目类别:</strong> 个人项目</p>` :
+                                (title === '”星云保“保险应用界面设计') ? `<p><strong>时间:</strong> 2025.10 | <strong>项目类别:</strong> 个人项目</p>` :
+                                (title === '三维动画') ? `<p><strong>时间:</strong> 2024~2025 | <strong>项目类别:</strong> 个人项目</p>` :
+                                (title === '霄尔智能儿童玩具设计') ? `<p><strong>项目类别:</strong> 公司项目、研发中</p>` :
+                                `<p><strong>时间:</strong> 2025.12 | <strong>项目类别:</strong> 个人项目</p>`;
+            let detailImages = [];
+            let detailVideo = null; // Initialize detailVideo
+            let detailVideoEnd = null; // Initialize detailVideoEnd
+            let detailVideos = []; // Initialize detailVideos array
+
+            if (title === '健康定量调味瓶') {
+                detailImages = [
+                    './图片文件/作品二/2.png',
+                    './图片文件/作品二/3.png',
+                    './图片文件/作品二/4.png',
+                    './图片文件/作品二/5.png',
+                    './图片文件/作品二/6.png'
+                ];
+            } else if (title === '概念四轮足户外载具') {
+                detailImages = [
+                    './图片文件/作品三/2.png',
+                    './图片文件/作品三/3.png',
+                    './图片文件/作品三/4.png',
+                    './图片文件/作品三/5.1.png',
+                    './图片文件/作品三/5.2.png',
+                    './图片文件/作品三/5.3.png',
+                    './图片文件/作品三/6.png',
+                    './图片文件/作品三/7.png',
+                    './图片文件/作品三/8.png',
+                    './图片文件/作品三/9.png',
+                    './图片文件/作品三/10.png'
+                ];
+                detailVideo = './图片文件/作品三/656862296766af9a59eab166114c9d07.mp4'; // Set initial video path
+            } else if (title === '”星云保“保险应用界面设计') {
+                detailVideo = './图片文件/作品四/iphone-coin-spin.mp4'; // Set video path
+                detailImages = [
+                    './图片文件/作品四/2.png',
+                    './图片文件/作品四/3.png',
+                    './图片文件/作品四/4.png',
+                    './图片文件/作品四/5.png',
+                    './图片文件/作品四/6.png',
+                    './图片文件/作品四/7.png',
+                    './图片文件/作品四/8.png',
+                    './图片文件/作品四/9.png',
+                    './图片文件/作品四/10.png',
+                    './图片文件/作品四/11.png'
+                ];
+                detailVideoEnd = './图片文件/作品四/保险.mp4'; // Set second video path
+            } else if (title === '三维动画') {
+                detailVideos = [
+                    './图片文件/动画专栏/34e0bada21497c5433bd699b8499a527_raw.mp4',
+                    './图片文件/动画专栏/77042ab6da3a065b87a3a9c8cc103918_raw.mp4',
+                    './图片文件/动画专栏/434702fa9ab62ae2f339ed660f39a812_raw.mp4',
+                    './图片文件/动画专栏/d4c410b8bd7fc7a71a5d940d513c5f9d_raw.mp4'
+                ];
+                detailImages = []; // No images for this project, only videos
+                detailVideo = null; // No single initial video
+                detailVideoEnd = null; // Ensure this is null
+            } else if (title === '霄尔智能儿童玩具设计') {
+                detailImages = [
+                    './图片文件/作品五/作品集_13.png',
+                    './图片文件/作品五/作品集_14.png',
+                    './图片文件/作品五/作品集_15.png',
+                    './图片文件/作品五/作品集_16.png'
+                ];
+                detailVideo = null;
+                detailVideoEnd = null;
+                detailVideos = [];
+            } else { // This else block handles '可拆卸模块化手机' and any other default cases
+                detailImages = [
+                    './图片文件/作品1/1.png',
+                    './图片文件/作品1/m2.png',
+                    './图片文件/作品1/4.png',
+                    './图片文件/作品1/5.png',
+                    './图片文件/作品1/6.png',
+                    './图片文件/作品1/7.png',
+                    './图片文件/作品1/8.png',
+                    './图片文件/作品1/9.png',
+                    './图片文件/作品1/10.png',
+                    './图片文件/作品1/11.png',
+                    './图片文件/作品1/12.png',
+                    './图片文件/作品1/13.png',
+                    './图片文件/作品1/14.png'
+                ];
+            }
+
+            const portfolioDetailData = {
+                title,
+                category,
+                imageUrl,
+                content,
+                detailImages,
+                detailVideo,
+                detailVideoEnd,
+                detailVideos // Add the new detailVideos array
+            };
+
+            localStorage.setItem('portfolioDetail', JSON.stringify(portfolioDetailData));
+                        localStorage.setItem('scrollPosition', window.scrollY);
+                        window.location.href = 'portfolio_detail.html';
+        });
+    });
+</script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+        const savedScrollPosition = localStorage.getItem('scrollPosition');
+        if (savedScrollPosition) {
+            window.scrollTo({ top: parseInt(savedScrollPosition, 10), behavior: 'smooth' });
+            localStorage.removeItem('scrollPosition');
+        }
+
+        // Portfolio Carousel functionality
+        const portfolioCarousel = document.getElementById('portfolio-carousel');
+        const portfolioPages = portfolioCarousel.querySelectorAll('.portfolio-page > div'); // Select the actual grids
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        let currentPage = 0;
+
+        function showPage(pageIndex) {
+            if (pageIndex < 0 || pageIndex >= portfolioPages.length) return;
+            currentPage = pageIndex;
+            const offset = -currentPage * 100; // Each page takes 100% width
+            portfolioCarousel.querySelector('.portfolio-page').style.transform = `translateX(${offset}%)`;
+
+            // Update arrow visibility
+            prevBtn.style.display = currentPage === 0 ? 'none' : 'block';
+            nextBtn.style.display = currentPage === portfolioPages.length - 1 ? 'none' : 'block';
+        }
+
+        prevBtn.addEventListener('click', () => {
+            showPage(currentPage - 1);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            showPage(currentPage + 1);
+        });
+
+        // Initialize carousel to show the first page and hide prev button
+        showPage(0);
+
+        // --- Text Reveal Logic ---
+        function splitText(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return [];
+            const text = el.innerText;
+            el.innerHTML = '';
+            [...text].forEach((char, i) => {
+                const span = document.createElement('span');
+                span.innerText = char === ' ' ? '\u00A0' : char;
+                span.className = 'reveal-text-char';
+                el.appendChild(span);
+            });
+            return el.querySelectorAll('.reveal-text-char');
+        }
+
+        const subtitleChars = splitText('subtitle-reveal');
+        const titleEnChars = splitText('title-en-base');
+        const titleCnChars = splitText('title-cn-magnified');
+        const descChars = splitText('description-reveal');
+
+        function revealCharacters(chars, baseDelay = 0) {
+            chars.forEach((char, i) => {
+                setTimeout(() => {
+                    char.classList.add('revealed');
+                }, baseDelay + i * 40);
+            });
+        }
+
+        // Trigger animations on load
+        revealCharacters(subtitleChars, 200);
+        revealCharacters(titleEnChars, 400);
+        revealCharacters(titleCnChars, 400); // Sync Chinese title reveal with English
+        revealCharacters(descChars, 800);
+        
+        setTimeout(() => {
+            const cta = document.getElementById('cta-button');
+            if (cta) {
+                cta.classList.remove('opacity-0', 'translate-y-5');
+                setTimeout(() => {
+                    cta.style.transition = 'none';
+                }, 700);
+            }
+        }, 1500);
+
+        // --- 3D Tilt & Magnifier Animation ---
+        const heroSection = document.getElementById('home');
+        const parallaxBg = document.getElementById('parallax-bg');
+        const tiltContainer = document.getElementById('tilt-container');
+        const titleBase = document.querySelector('.hero-title-base');
+        const titleMagnified = document.querySelector('.hero-title-magnified');
+        const heroSubtitle = document.querySelector('.hero-subtitle');
+        const heroDescription = document.querySelector('.hero-description');
+        const magnifierOverlay = document.getElementById('magnifier-overlay');
+        const cursorFollower = document.getElementById('cursor-follower');
+        
+        let mouseX = 0, mouseY = 0;
+        let currentX = 0, currentY = 0;
+        let tiltX = 0, tiltY = 0;
+        let currentTiltX = 0, currentTiltY = 0;
+        let currentScrolled = 0;
+        let isActive = false;
+        
+        // Cache hero rect to avoid layout thrashing on mousemove
+        let heroRect = heroSection?.getBoundingClientRect() || { left: 0, top: 0, width: 0, height: 0 };
+        window.addEventListener('resize', () => {
+            heroRect = heroSection?.getBoundingClientRect() || heroRect;
+        }, { passive: true });
+
+        window.addEventListener('scroll', () => {
+             currentScrolled = window.pageYOffset;
+             // Also update rect if scroll affects its position (though fixed sections don't usually)
+        }, { passive: true });
+
+        if (heroSection) {
+            heroSection.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                
+                const centerX = heroRect.left + heroRect.width / 2;
+                const centerY = heroRect.top + heroRect.height / 2;
+                
+                // Calculate tilt targets
+                tiltX = -(mouseY - centerY) / (heroRect.height / 2) * 15;
+                tiltY = (mouseX - centerX) / (heroRect.width / 2) * 15;
+                
+                if (!isActive) {
+                    isActive = true;
+                    if (cursorFollower) cursorFollower.style.opacity = '1';
+                    if (magnifierOverlay) magnifierOverlay.style.opacity = '1';
+                }
+            }, { passive: true });
+
+            heroSection.addEventListener('mouseleave', () => {
+                tiltX = 0;
+                tiltY = 0;
+                isActive = false;
+                if (cursorFollower) cursorFollower.style.opacity = '0';
+                if (magnifierOverlay) magnifierOverlay.style.opacity = '0';
+            });
+        }
+
+        const ctaButton = document.getElementById('cta-button');
+        const magnifierContent = document.querySelector('.magnifier-content');
+
+        function updateElementsOnScroll(scrolled) {
+            const threshold = 500;
+            const opacity = Math.max(0, 1 - scrolled / threshold);
+
+            if (parallaxBg) {
+                parallaxBg.style.transform = `translate3d(0, ${(scrolled * 0.3).toFixed(1)}px, 0)`;
+            }
+            
+            if (heroSubtitle) {
+                heroSubtitle.style.transform = `translate3d(0, ${(scrolled * -0.3).toFixed(1)}px, 0)`;
+                heroSubtitle.style.opacity = opacity;
+            }
+
+            const titleY = (scrolled * -0.2).toFixed(1);
+            if (titleBase) {
+                titleBase.style.transform = `translate3d(0, ${titleY}px, 0)`;
+                titleBase.style.opacity = opacity;
+            }
+            
+            // NOTE: magnifierContent transform is updated in animate() to avoid conflicts
+            if (magnifierContent) {
+                magnifierContent.style.opacity = opacity;
+            }
+
+            if (heroDescription) {
+                heroDescription.style.transform = `translate3d(0, ${(scrolled * -0.1).toFixed(1)}px, 0)`;
+                heroDescription.style.opacity = opacity;
+            }
+
+            if (ctaButton) {
+                ctaButton.style.transform = `translate3d(0, ${(scrolled * -0.05).toFixed(1)}px, 0)`;
+                ctaButton.style.opacity = opacity;
+            }
+        }
+
+        let lastScrolled = -1;
+        let lastTiltX = 0;
+        let lastTiltY = 0;
+        let lastSyncX = 0;
+        let lastSyncY = 0;
+        let isVisible = true;
+        let iframeWindow = null;
+
+        const bgIframe = document.querySelector('.parallax-bg iframe');
+        if (bgIframe) {
+            bgIframe.onload = () => {
+                iframeWindow = bgIframe.contentWindow;
+            };
+        }
+
+        // --- Performance Optimization: Intersection Observer for Spline ---
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                isVisible = entry.isIntersecting;
+                if (parallaxBg) {
+                    parallaxBg.style.visibility = isVisible ? 'visible' : 'hidden';
+                }
+            });
+        }, { threshold: 0.01 });
+
+        if (heroSection) observer.observe(heroSection);
+
+        const rootStyle = document.documentElement.style;
+
+        function animate() {
+            const scrollY = window.pageYOffset;
+            if (!isVisible && scrollY > 800) {
+                requestAnimationFrame(animate);
+                return;
+            }
+
+            if (scrollY !== lastScrolled) {
+                rootStyle.setProperty('--scroll-y', scrollY);
+                lastScrolled = scrollY;
+            }
+
+            // Tilt calculation: decoupled from mouse move for smoothness
+            const nextTiltX = currentTiltX + (tiltX - currentTiltX) * 0.2;
+            const nextTiltY = currentTiltY + (tiltY - currentTiltY) * 0.2;
+            
+            if (Math.abs(nextTiltX - currentTiltX) > 0.1 || Math.abs(nextTiltY - currentTiltY) > 0.1) {
+                currentTiltX = nextTiltX;
+                currentTiltY = nextTiltY;
+                if (tiltContainer) {
+                    tiltContainer.style.transform = `perspective(1000px) rotateX(${currentTiltX.toFixed(1)}deg) rotateY(${currentTiltY.toFixed(1)}deg) translateZ(0)`;
+                }
+            }
+
+            const dx = (mouseX - currentX) * 0.25;
+            const dy = (mouseY - currentY) * 0.25;
+            
+            if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+                currentX += dx;
+                currentY += dy;
+                
+                const cx = currentX.toFixed(1);
+                const cy = currentY.toFixed(1);
+
+                rootStyle.setProperty('--mouse-x', cx);
+                rootStyle.setProperty('--mouse-y', cy);
+
+                // Sync mouse to iframe for Spline "look at" with throttling
+                if (iframeWindow && isActive && (Math.abs(mouseX - lastSyncX) > 5 || Math.abs(mouseY - lastSyncY) > 5)) {
+                    iframeWindow.postMessage({ type: 'mousemove', x: mouseX, y: mouseY }, '*');
+                    lastSyncX = mouseX;
+                    lastSyncY = mouseY;
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+    });
+</script>
+</body>
+</html>

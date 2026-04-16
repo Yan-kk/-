@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>作品详情</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a1a;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Parallax Background */
+        .detail-hero {
+            height: 60vh;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a1a1a;
+        }
+
+        .parallax-bg {
+            position: absolute;
+            top: -10%;
+            left: 0;
+            width: 100%;
+            height: 120%;
+            background: linear-gradient(rgba(26, 26, 26, 0.6), rgba(26, 26, 26, 0.9)), url('首页.png') center/cover no-repeat;
+            z-index: 0;
+            will-change: transform;
+        }
+
+        /* Text Reveal Animation */
+        .reveal-text-char {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .reveal-text-char.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .align-image-6 {
+            object-position: center;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-item {
+            animation: fadeIn 0.6s ease-out forwards;
+            opacity: 0;
+        }
+    </style>
+</head>
+<body>
+    <header class="bg-black bg-opacity-80 backdrop-blur-md py-4 shadow-md sticky top-0 z-50 transition-transform duration-300">
+        <div class="max-w-6xl mx-auto px-6 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-yellow-400">YK</h1>
+            <button id="back-to-portfolio" class="bg-gray-800 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-button transition-all duration-300 border border-gray-700">返回作品集</button>
+        </div>
+    </header>
+
+    <section class="detail-hero">
+        <div id="parallax-bg" class="parallax-bg"></div>
+        <div class="relative z-10 text-center px-6">
+            <h2 id="detail-title" class="text-5xl md:text-7xl font-black mb-6 text-white tracking-tight"></h2>
+            <div id="detail-category-container" class="inline-block">
+                <span id="detail-category" class="bg-yellow-400 text-black px-4 py-1.5 rounded-full text-sm font-bold uppercase tracking-widest"></span>
+            </div>
+        </div>
+    </section>
+
+    <main id="portfolio-detail-page" class="py-16 px-6 relative z-10 -mt-20">
+        <div class="max-w-4xl mx-auto bg-gray-900/80 backdrop-blur-xl p-10 rounded-2xl shadow-2xl border border-gray-800/50">
+            <div id="detail-content" class="space-y-12 text-lg text-gray-300 leading-relaxed">
+                <!-- Detailed content injected here -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const detailData = JSON.parse(localStorage.getItem('portfolioDetail'));
+
+            if (detailData) {
+                document.getElementById('detail-title').innerText = detailData.title;
+                document.getElementById('detail-category').innerText = detailData.category;
+                // document.getElementById('detail-image').src = detailData.imageUrl; // Removed as per user request
+
+                const detailContentDiv = document.getElementById('detail-content');
+                detailContentDiv.innerHTML = detailData.content; // Existing text content
+
+                // Add vertically arranged images and/or video
+                if (detailData.detailVideo) {
+                // Check if the current project is '概念四轮足户外载具' to apply specific styling
+                if (detailData.title === '概念四轮足户外载具') {
+                    const videoHtml = `<div class="relative fade-in-item max-w-xl mx-auto overflow-hidden h-96"><div class="absolute top-2 left-2 bg-black bg-opacity-70 text-white text-sm px-2 py-1 rounded"></div><video controls loop muted playsinline class="w-full h-full object-cover rounded-lg my-4"><source src="${detailData.detailVideo}" type="video/mp4"></video></div>`;
+                    detailContentDiv.insertAdjacentHTML('beforeend', videoHtml);
+                } else {
+                    const videoHtml = `<div class="relative fade-in-item"><div class="absolute top-2 left-2 bg-black bg-opacity-70 text-white text-sm px-2 py-1 rounded"></div><video controls loop muted playsinline class="w-full h-auto rounded-lg my-4"><source src="${detailData.detailVideo}" type="video/mp4"></video></div>`;
+                    detailContentDiv.insertAdjacentHTML('beforeend', videoHtml);
+                }
+            }
+
+            if (detailData.detailVideos && detailData.detailVideos.length > 0) {
+                const videoTitles = [
+                    '三渲二“黑神话悟空：哪吒',
+                    '赛博朋克-边缘行者',
+                    '汽车风格化动画',
+                    '高达-铁血的奥尔芬斯-最终之战-出场'
+                ];
+                const videosHtml = detailData.detailVideos.map((videoSrc, index) => {
+                    const title = videoTitles[index] || ''; // Get title, or empty string if not found
+                    return `<div class="relative fade-in-item"><div class="absolute top-2 left-2 bg-black bg-opacity-70 text-white text-sm px-2 py-1 rounded">${title}</div><video controls loop muted playsinline class="w-full h-auto rounded-lg my-4"><source src="${videoSrc}" type="video/mp4"></video></div>`;
+                }).join('');
+                detailContentDiv.insertAdjacentHTML('beforeend', videosHtml);
+            }
+
+            if (detailData.detailImages && detailData.detailImages.length > 0) {
+                const imagesHtml = detailData.detailImages.map(imgSrc => {
+                    const isImage6 = imgSrc.endsWith('/6.png');
+                    return `<img src="${imgSrc}" class="w-full h-auto object-cover rounded-lg my-4 ${isImage6 ? 'align-image-6' : ''} fade-in-item">`;
+                }).join('');
+                detailContentDiv.insertAdjacentHTML('beforeend', imagesHtml);
+            }
+
+            if (detailData.detailVideoEnd) {
+                const videoEndHtml = `<div class="relative fade-in-item"><div class="absolute top-2 left-2 bg-black bg-opacity-70 text-white text-sm px-2 py-1 rounded"></div><video controls loop muted playsinline class="block w-full h-auto rounded-lg my-4 max-w-xs mx-auto"><source src="${detailData.detailVideoEnd}" type="video/mp4"></video></div>`;
+                detailContentDiv.insertAdjacentHTML('beforeend', videoEndHtml);
+            }
+
+                // Pause other videos when one starts playing
+                const allVideos = detailContentDiv.querySelectorAll('video');
+                allVideos.forEach(video => {
+                    video.addEventListener('play', (event) => {
+                        allVideos.forEach(otherVideo => {
+                            if (otherVideo !== event.target) {
+                                otherVideo.pause();
+                            }
+                        });
+                    });
+                });
+
+                // Scroll to top smoothly on load
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                // --- Animations & Parallax ---
+                const titleEl = document.getElementById('detail-title');
+                const categoryEl = document.getElementById('detail-category');
+                const parallaxBg = document.getElementById('parallax-bg');
+                const header = document.querySelector('header');
+
+                // Split text for character reveal
+                function splitText(el) {
+                    const text = el.innerText;
+                    el.innerHTML = '';
+                    [...text].forEach((char, i) => {
+                        const span = document.createElement('span');
+                        span.innerText = char === ' ' ? '\u00A0' : char;
+                        span.className = 'reveal-text-char';
+                        el.appendChild(span);
+                    });
+                    return el.querySelectorAll('.reveal-text-char');
+                }
+
+                const titleChars = splitText(titleEl);
+                const categoryChars = splitText(categoryEl);
+
+                function revealCharacters(chars, baseDelay = 0) {
+                    chars.forEach((char, i) => {
+                        setTimeout(() => {
+                            char.classList.add('revealed');
+                        }, baseDelay + i * 40);
+                    });
+                }
+
+                revealCharacters(titleChars, 300);
+                revealCharacters(categoryChars, 800);
+
+                // Scroll Events
+                window.addEventListener('scroll', () => {
+                    const scrolled = window.pageYOffset;
+                    const threshold = 400;
+                    const opacity = Math.max(0, 1 - scrolled / threshold);
+
+                    // Background parallax
+                    parallaxBg.style.transform = `translateY(${scrolled * 0.4}px)`;
+
+                    // Title & Category Parallax + Fade
+                    const titleY = scrolled * -0.3;
+                    titleEl.style.transform = `translateY(${titleY}px)`;
+                    titleEl.style.opacity = opacity;
+                    
+                    const catY = scrolled * -0.2;
+                    categoryEl.parentElement.style.transform = `translateY(${catY}px)`;
+                    categoryEl.parentElement.style.opacity = opacity;
+
+                    // Header hide/show on scroll
+                    if (scrolled > 100) {
+                        header.style.transform = 'translateY(-100%)';
+                    } else {
+                        header.style.transform = 'translateY(0)';
+                    }
+                });
+            } else {
+                // Fallback if no data is found (e.g., direct access)
+                document.getElementById('detail-title').innerText = '作品详情未找到';
+                document.getElementById('detail-category').innerText = '未知';
+                document.getElementById('detail-content').innerHTML = '<p>请从作品集页面选择一个作品查看详情。</p>';
+            }
+
+            document.getElementById('back-to-portfolio').addEventListener('click', () => {
+                window.location.href = 'index.html'; // Navigate back to the main page
+            });
+        });
+    </script>
+</body>
+</html>
